@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Космический Кликер</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #030712;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      overflow: hidden;
+      position: relative;
+    }
+    .star {
+      position: absolute;
+      background-color: white;
+      border-radius: 50%;
+      animation: twinkle linear infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; }
+      50% { opacity: 1; }
+    }
+    .game-container {
+      background: #1e293b;
+      padding: 30px;
+      border-radius: 24px;
+      box-shadow: 0 0 40px rgba(59, 130, 246, 0.2);
+      text-align: center;
+      width: 400px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 10;
+    }
+    .score-display {
+      font-size: 46px;
+      font-weight: bold;
+      color: #10b981;
+      margin: 10px 0;
+      text-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+    }
+    .click-btn {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      color: white;
+      font-size: 26px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 0 30px rgba(139, 92, 246, 0.6);
+      transition: transform 0.1s;
+      outline: none;
+      margin: 25px 0;
+    }
+    .click-btn:active {
+      transform: scale(0.93);
+    }
+    .upgrades {
+      margin-top: 25px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .upgrade-btn {
+      background: #334155;
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.2s;
+    }
+    .upgrade-btn:hover:not(:disabled) {
+      background: #475569;
+      border-color: #3b82f6;
+    }
+    .upgrade-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-container">
+    <h2>🚀 Космическая Станция</h2>
+    <div class="score-display"><span id="coins">0</span> 💎</div>
+    <div style="color: #94a3b8; font-size: 14px;">Авто-сбор: +<span id="cps">0</span>/сек</div>
+
+    <button class="click-btn" onclick="clickMine()">ДОБЫЧА</button>
+
+    <div class="upgrades">
+      <button id="upg1" class="upgrade-btn" onclick="buyUpgrade(1)">
+        <span>🔧 Улучшить кирку (+1)</span>
+        <b id="cost1">15 💎</b>
+      </button>
+      <button id="upg2" class="upgrade-btn" onclick="buyUpgrade(2)">
+        <span>🤖 Дрон-шахтер (+1/с)</span>
+        <b id="cost2">50 💎</b>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let coins = 0;
+    let clickPower = 1;
+    let autoPower = 0;
+    let upg1Cost = 15;
+    let upg2Cost = 50;
+
+    function createStars() {
+      const count = 120;
+      for (let i = 0; i < count; i++) {
+        const star = document.createElement('div');
+        star.classList.add('star');
+        const size = Math.random() * 3 + 'px';
+        star.style.width = size;
+        star.style.height = size;
+        star.style.left = Math.random() * 100 + 'vw';
+        star.style.top = Math.random() * 100 + 'vh';
+        star.style.animationDuration = Math.random() * 3 + 2 + 's';
+        document.body.appendChild(star);
+      }
+    }
+
+    function loadGame() {
+      const saved = localStorage.getItem('space_clicker_save');
+      if (saved) {
+        const data = JSON.parse(saved);
+        coins = data.coins || 0;
+        clickPower = data.clickPower || 1;
+        autoPower = data.autoPower || 0;
+        upg1Cost = data.upg1Cost || 15;
+        upg2Cost = data.upg2Cost || 50;
+      }
+      updateUI();
+    }
+
+    function saveGame() {
+      const data = { coins, clickPower, autoPower, upg1Cost, upg2Cost };
+      localStorage.setItem('space_clicker_save', JSON.stringify(data));
+    }
+
+    function clickMine() {
+      coins += clickPower;
+      updateUI();
+      saveGame();
+    }
+
+    function buyUpgrade(type) {
+      if (type === 1 && coins >= upg1Cost) {
+        coins -= upg1Cost;
+        clickPower += 1;
+        upg1Cost = Math.round(upg1Cost * 1.5);
+      } else if (type === 2 && coins >= upg2Cost) {
+        coins -= upg2Cost;
+        autoPower += 1;
+        upg2Cost = Math.round(upg2Cost * 1.5);
+      }
+      updateUI();
+      saveGame();
+    }
+
+    function updateUI() {
+      document.getElementById('coins').innerText = coins;
+      document.getElementById('cps').innerText = autoPower;
+      document.getElementById('cost1').innerText = upg1Cost + ' 💎';
+      document.getElementById('cost2').innerText = upg2Cost + ' 💎';
+      
+      document.getElementById('upg1').disabled = coins < upg1Cost;
+      document.getElementById('upg2').disabled = coins < upg2Cost;
+    }
+
+    setInterval(() => {
+      if (autoPower > 0) {
+        coins += autoPower;
+        updateUI();
+        saveGame();
+      }
+    }, 1000);
+
+    createStars();
+    loadGame();
+  </script>
+</body>
+</html>
